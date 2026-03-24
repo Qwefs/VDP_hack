@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ref, onValue, push, set, update } from 'firebase/database';
+import { ref, onValue, push, set, update, remove } from 'firebase/database';
 import { db } from './firebase';
 import './index.css';
 
@@ -64,8 +64,9 @@ function App() {
               patient={selectedPatient}
               onEdit={() => { setEditPatientId(selectedPatient.id); setAddPatientModalOpen(true); }}
               onDischarge={async (id) => {
-                await update(ref(db, `patients/${id}`), { status: 'discharge' });
-                showToast(selectedPatient.name + ' marked for discharge');
+                await remove(ref(db, `patients/${id}`));
+                setSelectedId(null);
+                showToast(selectedPatient.name + ' discharged and removed');
               }}
             />
           )}
