@@ -1,34 +1,36 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { ref, onValue, push, set, update } from 'firebase/database';
+import { db } from './firebase';
 import './index.css';
 
 const avatarColors = [
-  {bg:'#E6F1FB',color:'#185FA5'},{bg:'#E1F5EE',color:'#0F6E56'},{bg:'#FAEEDA',color:'#854F0B'},
-  {bg:'#FBEAF0',color:'#993556'},{bg:'#EEEDFE',color:'#534AB7'},{bg:'#FAECE7',color:'#993C1D'}
-];
-
-const initialPatients = [
-  {id:1,name:'Rahul Verma',age:58,gender:'Male',blood:'B+',bed:'B-04',date:'2026-03-18',diag:'Type 2 Diabetes',status:'stable',allergy:'Sulfa',doc:'Dr. Mehta',notes:[],dosages:[
-    {name:'Metformin 500mg',dose:'500mg',freq:'Twice daily',route:'Oral',dur:'30 days',instr:'After meals',start:'2026-03-18',doc:'Dr. Mehta'},
-    {name:'Atorvastatin 10mg',dose:'10mg',freq:'Once daily',route:'Oral',dur:'Ongoing',instr:'At bedtime',start:'2026-03-18',doc:'Dr. Mehta'}
-  ]},
-  {id:2,name:'Priya Joshi',age:34,gender:'Female',blood:'O+',bed:'B-07',date:'2026-03-21',diag:'Pneumonia',status:'critical',allergy:'Penicillin',doc:'Dr. Naik',notes:[],dosages:[
-    {name:'Amoxicillin 875mg',dose:'875mg',freq:'Twice daily',route:'Oral',dur:'10 days',instr:'With food',start:'2026-03-21',doc:'Dr. Naik'},
-    {name:'Azithromycin 500mg',dose:'500mg',freq:'Once daily',route:'Oral',dur:'5 days',instr:'',start:'2026-03-21',doc:'Dr. Naik'}
-  ]},
-  {id:3,name:'Suresh Patil',age:72,gender:'Male',blood:'A+',bed:'B-11',date:'2026-03-22',diag:'Hypertension',status:'obs',allergy:'',doc:'Dr. Mehta',notes:[],dosages:[
-    {name:'Amlodipine 5mg',dose:'5mg',freq:'Once daily',route:'Oral',dur:'Ongoing',instr:'Morning',start:'2026-03-22',doc:'Dr. Mehta'}
-  ]}
+  { bg: '#E6F1FB', color: '#185FA5' }, { bg: '#E1F5EE', color: '#0F6E56' }, { bg: '#FAEEDA', color: '#854F0B' },
+  { bg: '#FBEAF0', color: '#993556' }, { bg: '#EEEDFE', color: '#534AB7' }, { bg: '#FAECE7', color: '#993C1D' }
 ];
 
 function App() {
-  const [patients, setPatients] = useState(initialPatients);
+  const [patients, setPatients] = useState([]);
+
+  useEffect(() => {
+    const patientsRef = ref(db, 'patients');
+    const unsubscribe = onValue(patientsRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        const patientsData = Object.keys(data).map(key => ({ id: key, notes: [], dosages: [], ...data[key] }));
+        setPatients(patientsData);
+      } else {
+        setPatients([]);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
   const [selectedId, setSelectedId] = useState(null);
   const [currentTab, setCurrentTab] = useState('overview');
-  
+
   const [isAddPatientModalOpen, setAddPatientModalOpen] = useState(false);
   const [isAddDosageModalOpen, setAddDosageModalOpen] = useState(false);
   const [editPatientId, setEditPatientId] = useState(null);
-  
+
   const [toast, setToast] = useState({ message: '', visible: false });
   let toastTimeout = null;
 
@@ -42,83 +44,85 @@ function App() {
 
   return (
     <div className="dash">
-      <Sidebar 
-        patients={patients} 
-        selectedId={selectedId} 
-        onSelect={setSelectedId} 
+      <Sidebar
+        patients={patients}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
         onAddPatient={() => { setEditPatientId(null); setAddPatientModalOpen(true); }}
       />
       <div className="main">
-        <Topbar 
-          patient={selectedPatient} 
-          currentTab={currentTab} 
-          onTabChange={setCurrentTab} 
+        <Topbar
+          patient={selectedPatient}
+          currentTab={currentTab}
+          onTabChange={setCurrentTab}
         />
         <div className="content">
           <DashboardStats patients={patients} />
-          
+
           {currentTab === 'overview' && (
-             <OverviewTab 
-               patient={selectedPatient} 
-               onEdit={() => { setEditPatientId(selectedPatient.id); setAddPatientModalOpen(true); }}
-               onDischarge={(id) => {
-                 setPatients(patients.map(p => p.id === id ? { ...p, status: 'discharge' } : p));
-                 showToast(selectedPatient.name + ' marked for discharge');
-               }}
-             />
+            <OverviewTab
+              patient={selectedPatient}
+              onEdit={() => { setEditPatientId(selectedPatient.id); setAddPatientModalOpen(true); }}
+              onDischarge={async (id) => {
+                await update(ref(db, `patients/${id}`), { status: 'discharge' });
+                showToast(selectedPatient.name + ' marked for discharge');
+              }}
+            />
           )}
 
           {currentTab === 'dosage' && (
-             <DosageTab 
-               patient={selectedPatient}
-               onAddDosage={() => setAddDosageModalOpen(true)}
-               onRemoveDosage={(idx) => {
-                 const newP = { ...selectedPatient, dosages: selectedPatient.dosages.filter((_, i) => i !== idx) };
-                 setPatients(patients.map(p => p.id === selectedPatient.id ? newP : p));
-                 showToast('Medication removed');
-               }}
-             />
+            <DosageTab
+              patient={selectedPatient}
+              onAddDosage={() => setAddDosageModalOpen(true)}
+              onRemoveDosage={async (idx) => {
+                const updatedDosages = selectedPatient.dosages.filter((_, i) => i !== idx);
+                await update(ref(db, `patients/${selectedPatient.id}`), { dosages: updatedDosages });
+                showToast('Medication removed');
+              }}
+            />
           )}
 
           {currentTab === 'notes' && (
-             <NotesTab 
-               patient={selectedPatient}
-               onAddNote={(text) => {
-                 const newNote = { text, time: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
-                 const newP = { ...selectedPatient, notes: [...selectedPatient.notes, newNote] };
-                 setPatients(patients.map(p => p.id === selectedPatient.id ? newP : p));
-                 showToast('Note saved');
-               }}
-             />
+            <NotesTab
+              patient={selectedPatient}
+              onAddNote={async (text) => {
+                const newNote = { text, time: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
+                const updatedNotes = [...selectedPatient.notes, newNote];
+                await update(ref(db, `patients/${selectedPatient.id}`), { notes: updatedNotes });
+                showToast('Note saved');
+              }}
+            />
           )}
         </div>
       </div>
 
-      <AddPatientModal 
-        isOpen={isAddPatientModalOpen} 
-        onClose={() => setAddPatientModalOpen(false)} 
+      <AddPatientModal
+        isOpen={isAddPatientModalOpen}
+        onClose={() => setAddPatientModalOpen(false)}
         patient={editPatientId ? patients.find(p => p.id === editPatientId) : null}
-        onSave={(data) => {
-          if (editPatientId) {
-            setPatients(patients.map(p => p.id === editPatientId ? { ...p, ...data } : p));
-            showToast('Patient updated');
-          } else {
-            const newId = patients.length > 0 ? Math.max(...patients.map(p => p.id)) + 1 : 1;
-            const newPatient = { id: newId, notes: [], dosages: [], ...data };
-            setPatients([...patients, newPatient]);
-            setSelectedId(newId);
-            showToast('Patient admitted successfully');
-          }
+        onSave={async (data) => {
+          try {
+            if (editPatientId) {
+              await update(ref(db, `patients/${editPatientId}`), data);
+              showToast('Patient updated');
+            } else {
+              const newPatientData = { notes: [], dosages: [], ...data };
+              const newRef = push(ref(db, 'patients'));
+              await set(newRef, newPatientData);
+              setSelectedId(newRef.key);
+              showToast('Patient admitted successfully');
+            }
+          } catch (e) { console.error(e); showToast('Error saving patient'); }
           setAddPatientModalOpen(false);
         }}
       />
 
-      <AddDosageModal 
-        isOpen={isAddDosageModalOpen} 
-        onClose={() => setAddDosageModalOpen(false)} 
-        onSave={(data) => {
-          const newP = { ...selectedPatient, dosages: [...selectedPatient.dosages, data] };
-          setPatients(patients.map(p => p.id === selectedPatient.id ? newP : p));
+      <AddDosageModal
+        isOpen={isAddDosageModalOpen}
+        onClose={() => setAddDosageModalOpen(false)}
+        onSave={async (data) => {
+          const updatedDosages = [...selectedPatient.dosages, data];
+          await update(ref(db, `patients/${selectedPatient.id}`), { dosages: updatedDosages });
           setAddDosageModalOpen(false);
           showToast('Medication added');
         }}
@@ -293,7 +297,7 @@ function DosageTab({ patient, onAddDosage, onRemoveDosage }) {
 function NotesTab({ patient, onAddNote }) {
   const [text, setText] = useState('');
   if (!patient) return <div id="notesTab"><div className="panel"><div className="panel-header"><span className="panel-title">Clinical notes</span></div><div className="panel-body"><div className="empty-state">Select a patient</div></div></div></div>;
-  
+
   return (
     <div id="notesTab">
       <div className="panel">
