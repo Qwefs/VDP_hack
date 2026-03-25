@@ -4,8 +4,8 @@ import { db } from './firebase';
 import './index.css';
 
 const avatarColors = [
-  { bg: '#E6F1FB', color: '#185FA5' }, { bg: '#E1F5EE', color: '#0F6E56' }, { bg: '#FAEEDA', color: '#854F0B' },
-  { bg: '#FBEAF0', color: '#993556' }, { bg: '#EEEDFE', color: '#534AB7' }, { bg: '#FAECE7', color: '#993C1D' }
+  { bg: '#d9f1fb', color: '#005f8a' }, { bg: '#dbeafe', color: '#1e40af' }, { bg: '#fef0e6', color: '#92400e' },
+  { bg: '#fce7f3', color: '#9d174d' }, { bg: '#ede9fe', color: '#5b21b6' }, { bg: '#fee2e2', color: '#991b1b' }
 ];
 
 function App() {
@@ -152,7 +152,7 @@ function Sidebar({ patients, selectedId, onSelect, onAddPatient }) {
           <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" strokeLinecap="round" /></svg>
         </div>
         <div>
-          <div className="logo-text">MediWard</div>
+          <div className="logo-text">Sanjeevani</div>
           <div className="logo-sub">Ward Management System</div>
         </div>
       </div>
@@ -204,10 +204,10 @@ function DashboardStats({ patients }) {
   const meds = patients.reduce((a, p) => a + p.dosages.length, 0);
   return (
     <div className="stats-row">
-      <div className="stat-card"><div className="stat-label">Total patients</div><div className="stat-val">{patients.length}</div><div className="stat-delta" style={{ color: '#3B6D11' }}>Ward B</div></div>
-      <div className="stat-card"><div className="stat-label">Critical</div><div className="stat-val" style={{ color: '#A32D2D' }}>{critical}</div><div className="stat-delta" style={{ color: '#A32D2D' }}>Needs attention</div></div>
-      <div className="stat-card"><div className="stat-label">Under observation</div><div className="stat-val" style={{ color: '#854F0B' }}>{obs}</div><div className="stat-delta" style={{ color: '#854F0B' }}>Monitoring</div></div>
-      <div className="stat-card"><div className="stat-label">Active medications</div><div className="stat-val">{meds}</div><div className="stat-delta" style={{ color: '#185FA5' }}>Across all patients</div></div>
+      <div className="stat-card"><div className="stat-label">Total patients</div><div className="stat-val">{patients.length}</div><div className="stat-delta" style={{ color: '#00a9e0' }}>Ward B</div></div>
+      <div className="stat-card" style={{ borderLeftColor: '#ef4444' }}><div className="stat-label">Critical</div><div className="stat-val" style={{ color: '#991b1b' }}>{critical}</div><div className="stat-delta" style={{ color: '#991b1b' }}>Needs attention</div></div>
+      <div className="stat-card" style={{ borderLeftColor: '#f47920' }}><div className="stat-label">Under observation</div><div className="stat-val" style={{ color: '#92400e' }}>{obs}</div><div className="stat-delta" style={{ color: '#92400e' }}>Monitoring</div></div>
+      <div className="stat-card" style={{ borderLeftColor: '#00a9e0' }}><div className="stat-label">Active medications</div><div className="stat-val">{meds}</div><div className="stat-delta" style={{ color: '#0d2d6b' }}>Across all patients</div></div>
     </div>
   );
 }
@@ -228,7 +228,7 @@ function OverviewTab({ patient, onEdit, onDischarge }) {
           <div className="panel-header"><span className="panel-title">Patient details</span></div>
           <div className="panel-body">
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '1rem' }}>
-              <div className="p-avatar" style={{ width: '44px', height: '44px', fontSize: '14px', background: '#E6F1FB', color: '#185FA5' }}>{getInitials(patient.name)}</div>
+              <div className="p-avatar" style={{ width: '44px', height: '44px', fontSize: '14px', background: '#d9f1fb', color: '#005f8a', borderRadius: '10px' }}>{getInitials(patient.name)}</div>
               <div><div style={{ fontSize: '15px', fontWeight: 500 }}>{patient.name}</div><StatusBadge status={patient.status} /></div>
             </div>
             <table style={{ width: '100%', fontSize: '13px', borderCollapse: 'collapse' }}>
